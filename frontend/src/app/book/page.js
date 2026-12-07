@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Script from "next/script";
 import Footer from "@/components/Footer";
 
 const services = [
@@ -144,6 +145,68 @@ function BookingContent() {
   const handleSubmit = (e) => {
     e.preventDefault();
     setShowPaymentInfo(true);
+  };
+
+  const handlePaystackPayment = () => {
+    const total = calculateTotal();
+    if (!total) return;
+
+    const depositAmount = total.total * 0.5; // 50% deposit
+    const amountInKobo = depositAmount * 100; // Paystack uses kobo
+
+    const handler = window.PaystackPop.setup({
+      key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY,
+      email: formData.phone + '@oyrisbeauty.com', // Using phone as identifier
+      amount: amountInKobo,
+      currency: 'NGN',
+      ref: 'OB-' + Math.floor((Math.random() * 1000000000) + 1), // Generate unique reference
+      metadata: {
+        custom_fields: [
+          {
+            display_name: "Customer Name",
+            variable_name: "customer_name",
+            value: formData.name
+          },
+          {
+            display_name: "Phone Number",
+            variable_name: "phone_number",
+            value: formData.phone
+          },
+          {
+            display_name: "Service",
+            variable_name: "service",
+            value: selectedService
+          },
+          {
+            display_name: "Event Date",
+            variable_name: "event_date",
+            value: `${selectedDate} ${currentMonth ? monthNames[currentMonth.getMonth()] : ""} ${currentMonth ? currentMonth.getFullYear() : ""}`
+          },
+          {
+            display_name: "Event Area",
+            variable_name: "event_area",
+            value: formData.eventArea
+          },
+          {
+            display_name: "Number of Faces",
+            variable_name: "number_of_faces",
+            value: formData.numberOfFaces
+          }
+        ]
+      },
+      callback: function(response) {
+        // Payment successful
+        alert('Payment successful! Reference: ' + response.reference);
+        // Send booking details via WhatsApp
+        const message = `✅ PAYMENT CONFIRMED\n\nPayment Reference: ${response.reference}\n\nBooking Details:\nName: ${formData.name}\nPhone: ${formData.phone}\nDate: ${selectedDate} ${currentMonth ? monthNames[currentMonth.getMonth()] : ""} ${currentMonth ? currentMonth.getFullYear() : ""}\nService: ${selectedService}\nLocation: ${formData.eventArea}\nNumber of Faces: ${formData.numberOfFaces}\nMessage: ${formData.message}\n\nAmount Paid (50% Deposit): ${formatPrice(depositAmount)}`;
+        window.open(`https://wa.me/2348089292454?text=${encodeURIComponent(message)}`, '_blank');
+      },
+      onClose: function() {
+        alert('Payment window closed. Please complete your payment to secure your booking.');
+      }
+    });
+    
+    handler.openIframe();
   };
 
   const handleWhatsApp = () => {
@@ -505,14 +568,14 @@ function BookingContent() {
                         <div className="text-center mb-4">
                           <div className="w-16 h-16 bg-[#FF66C4] rounded-full flex items-center justify-center mx-auto mb-3">
                             <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                             </svg>
                           </div>
                           <h3 className="text-xl font-serif text-gray-900 mb-2">
                             50% Deposit Required
                           </h3>
                           <p className="text-sm text-gray-600">
-                            To secure your booking, please pay 50% of the total service fee as a non-refundable deposit.
+                            To secure your booking, please pay 50% of the total service fee as a non-refundable deposit via secure payment.
                           </p>
                         </div>
 
@@ -543,54 +606,50 @@ function BookingContent() {
                           return null;
                         })()}
 
-                        {/* Bank Account Details */}
-                        <div className="space-y-3 pt-4 border-t border-gray-200">
-                          <h4 className="font-medium text-gray-900">Transfer to Either Account:</h4>
-                          
-                          {/* Palmpay Account */}
-                          <div className="bg-white border border-gray-200 rounded-lg p-4">
-                            <div className="flex items-start gap-3">
-                              <div className="w-10 h-10 bg-[#FF66C4] rounded-full flex items-center justify-center flex-shrink-0">
-                                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                                </svg>
-                              </div>
-                              <div className="flex-1">
-                                <p className="text-sm font-medium text-gray-900">Palmpay</p>
-                                <p className="text-lg font-mono font-bold text-gray-900">8183634915</p>
-                                <p className="text-sm text-gray-600">Priscilla Ayere</p>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* UBA Account */}
-                          <div className="bg-white border border-gray-200 rounded-lg p-4">
-                            <div className="flex items-start gap-3">
-                              <div className="w-10 h-10 bg-[#FF66C4] rounded-full flex items-center justify-center flex-shrink-0">
-                                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                                </svg>
-                              </div>
-                              <div className="flex-1">
-                                <p className="text-sm font-medium text-gray-900">UBA</p>
-                                <p className="text-lg font-mono font-bold text-gray-900">2124391857</p>
-                                <p className="text-sm text-gray-600">Priscilla Ayere</p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Instructions */}
-                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        {/* Payment Information */}
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                           <div className="flex items-start gap-2">
-                            <svg className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            <svg className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                             </svg>
-                            <p className="text-sm text-yellow-800">
-                              After making payment, please send the receipt via WhatsApp using the button below to confirm your booking.
-                            </p>
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-green-900 mb-1">Secure Payment with Paystack</p>
+                              <p className="text-xs text-green-700">
+                                Your payment is processed securely. We accept cards, bank transfers, and USSD.
+                              </p>
+                            </div>
                           </div>
                         </div>
+                      </div>
+
+                      {/* Pay Now Button */}
+                      <button
+                        type="button"
+                        onClick={handlePaystackPayment}
+                        className="w-full bg-[#FF66C4] text-white py-4 rounded-full font-medium hover:bg-[#ff4db8] transition-colors flex items-center justify-center gap-2 shadow-lg"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        Pay {(() => {
+                          const total = calculateTotal();
+                          return total ? formatPrice(total.total * 0.5) : '₦0';
+                        })()} Now (50% Deposit)
+                      </button>
+
+                      {/* Alternative: Contact via WhatsApp */}
+                      <div className="text-center">
+                        <p className="text-sm text-gray-600 mb-2">or</p>
+                        <button
+                          type="button"
+                          onClick={handleWhatsApp}
+                          className="w-full bg-[#25D366] text-white py-4 rounded-full font-medium hover:bg-[#20BA5A] transition-colors flex items-center justify-center gap-2"
+                        >
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+                          </svg>
+                          Contact Us on WhatsApp
+                        </button>
                       </div>
 
                       {/* WhatsApp Button */}
@@ -682,6 +741,9 @@ function BookingContent() {
 export default function BookingPage() {
   return (
     <>
+      {/* Load Paystack Script */}
+      <Script src="https://js.paystack.co/v1/inline.js" strategy="lazyOnload" />
+      
       <Suspense fallback={
         <div className="min-h-screen bg-[#FAF7F5] flex items-center justify-center">
           <div className="text-center">
