@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PartyPopper } from "lucide-react";
 import Footer from "@/components/Footer";
 
 const pricingPackages = [
@@ -175,8 +176,9 @@ export default function PricingPage() {
             {/* Header */}
             <div className="text-center mb-10">
               <div className="inline-block bg-white/20 backdrop-blur-sm px-6 py-2 rounded-full mb-4">
-                <p className="text-white text-sm font-medium tracking-widest uppercase">
-                  🎉 GROUP BOOKING DISCOUNT
+                <p className="text-white text-sm font-medium tracking-widest uppercase flex items-center gap-2">
+                  <PartyPopper className="w-4 h-4" />
+                  GROUP BOOKING DISCOUNT
                 </p>
               </div>
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif text-white mb-4">
